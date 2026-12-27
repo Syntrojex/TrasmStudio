@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trasm Studio Guide</title>
+<style>
+/* Layout: sticky top bar (title + theme switch), contents column on the left, one reading column on the right. Dark first. */
+:root {
+  --bg: #14171b; --panel: #191d22; --card: #1e2329; --line: #2d343c;
+  --text: #d9dee4; --dim: #8b95a1; --accent: #8fb3d9; --accent-ink: #0f1419; --code-bg: #262c33; --good: #7fc79a; --warn: #d9b36a;
+  --ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #e9ecef; --panel: #dfe3e8; --card: #f4f6f8; --line: #c3c9d1;
+  --text: #1f252c; --dim: #5b6570; --accent: #3d5a80; --accent-ink: #ffffff; --code-bg: #d3d8de; --good: #2f7d4f; --warn: #8a5f0a;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 15px/1.65 var(--ui); margin: 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+header b { font-size: 16px; }
+header span { color: var(--dim); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: none; }
+.switch button { background: transparent; color: var(--dim); border: 0; padding: 5px 12px; font: 13px var(--ui); cursor: pointer; }
+.switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+nav { padding: 20px 14px; position: sticky; top: 55px; align-self: start; height: calc(100vh - 55px); overflow-y: auto; border-right: 1px solid var(--line); padding-left: max(14px, env(safe-area-inset-left, 0px)); }
+nav a { display: block; padding: 5px 8px; border-radius: 4px; color: var(--text); text-decoration: none; font-size: 13.5px; }
+nav a:hover { background: var(--card); }
+nav .grp { margin: 16px 8px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+nav .grp:first-child { margin-top: 0; }
+main { padding: 28px 32px 70px; max-width: 880px; min-width: 0; padding-right: max(32px, env(safe-area-inset-right, 0px)); }
+section { margin-bottom: 44px; scroll-margin-top: 76px; }
+h2 { font-size: 23px; margin: 0 0 6px; text-wrap: balance; }
+.lead { color: var(--dim); margin: 0 0 18px; max-width: 64ch; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+p { margin: 0 0 12px; max-width: 68ch; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; max-width: 68ch; }
+li { margin-bottom: 5px; }
+code, kbd { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); border-radius: 3px; padding: 1px 5px; }
+kbd { border: 1px solid var(--line); background: var(--card); }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font: 13px/1.55 var(--mono); margin: 0 0 14px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.tablewrap { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; width: 100%; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel); font-weight: 600; white-space: nowrap; }
+td:first-child { white-space: nowrap; }
+.tip { border-left: 3px solid var(--good); background: var(--card); padding: 9px 13px; margin: 0 0 14px; max-width: 68ch; }
+.tip b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
+.steps { counter-reset: s; list-style: none; padding: 0; }
+.steps li { counter-increment: s; position: relative; padding: 0 0 0 38px; margin-bottom: 14px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 600 13px/26px var(--ui); text-align: center; }
+.steps li pre { margin-top: 10px; }
+.icon { display: inline-block; min-width: 30px; text-align: center; padding: 1px 6px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; font: 11px var(--mono); }
+@media (max-width: 760px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  main { padding: 20px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+  header span { display: none; }
+  header { justify-content: space-between; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <b>Trasm Studio Guide</b><span>Write, run and debug 16-bit assembly</span>
+  <div class="switch" role="group" aria-label="Theme">
+    <button id="t-dark" aria-pressed="true">Dark</button>
+    <button id="t-light" aria-pressed="false">Light</button>
+  </div>
+</header>
+
+<div class="wrap">
+<nav aria-label="Contents">
+  <div class="grp">Begin here</div>
+  <a href="#first">Your first program</a>
+  <a href="#tour">A quick tour of the window</a>
+  <div class="grp">Guides</div>
+  <a href="#g-debug">Find a bug by stepping</a>
+  <a href="#g-input">Read a key from the user</a>
+  <a href="#g-text">Print text and numbers</a>
+  <a href="#g-gfx">Draw on the screen</a>
+  <a href="#g-project">Work with a project folder</a>
+  <a href="#g-console">Use the Console well</a>
+  <a href="#g-terminal">Use the terminal and Git</a>
+  <a href="#g-custom">Make it look the way you like</a>
+  <div class="grp">Reference</div>
+  <a href="#keys">Keyboard shortcuts</a>
+  <a href="#emulator">What the emulator supports</a>
+  <a href="#safety">What Trasm Studio protects</a>
+  <a href="#problems">When something goes wrong</a>
+</nav>
+
+<main>
+<section id="first">
+  <h2>Your first program</h2>
+  <p class="lead">Trasm Studio writes, assembles and runs 16-bit DOS programs. It uses the real NASM to assemble and its own emulator (8086, 186, 386 and x87) to run them. No DOSBox is involved. This takes about five minutes.</p>
+  <ol class="steps">
+    <li><b>Start with an empty editor.</b> Trasm Studio opens nothing for you. On the welcome screen choose <b>New file</b>, or choose <b>Open folder</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) to work inside a project folder.</li>
+    <li><b>Type or paste this program.</b> A new file already contains a similar one.
+<pre>org 100h                 ; DOS .COM programs start at 100h
+
+start:
+    mov ah, 40h          ; DOS function 40h: write text
+    mov bx, 1            ; handle 1 = the screen
+    mov cx, msg_len      ; number of characters
+    mov dx, msg          ; where the text is
+    int 21h              ; call DOS
+
+    mov ax, 4C00h        ; DOS function 4Ch: exit
+    int 21h
+
+msg db 'Hello from Trasm Studio!', 13, 10
+msg_len equ $ - msg      ; length, worked out by NASM</pre></li>
+    <li><b>Press <kbd>F5</kbd>.</b> The file is saved, assembled and run. The text appears in the Console on the right, and the Output tab at the bottom reports the build.</li>
+    <li><b>Press <b>Reset</b>, then <kbd>F11</kbd> repeatedly</b> to watch each instruction run. The Registers panel highlights what every step changed.</li>
+  </ol>
+  <div class="tip"><b>No dollar sign needed</b>Function <code>AH=40h</code> prints a given number of characters, so the string does not have to end with <code>$</code>. The older function <code>AH=09h</code> still works: it stops at <code>$</code> (or at a 0 byte).</div>
+  <p>If the build fails, the Problems tab lists each error with its line. Click an error to jump to it. A light bulb in the editor often offers a quick fix.</p>
+</section>
+
+<section id="tour">
+  <h2>A quick tour of the window</h2>
+  <p class="lead">Six places matter. You will use the first three all the time.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Where</th><th>What you do there</th></tr>
+    <tr><td>Toolbar (top)</td><td><b>Build</b> (<kbd>F7</kbd>) assembles. <b>Run</b> (<kbd>F5</kbd>) saves, builds and runs. <b>Reset</b> starts the program over. <b>Back</b>, <b>Step</b> and <b>Over</b> move one instruction at a time (<kbd>Shift</kbd>+<kbd>F11</kbd>, <kbd>F11</kbd>, <kbd>F10</kbd>). <b>Fast</b> runs at full speed; <b>Animate</b> runs slowly and highlights each instruction.</td></tr>
+    <tr><td>Editor (centre)</td><td>Your code, in tabs. It colours NASM syntax, underlines mistakes while you type and suggests instructions, registers and labels.</td></tr>
+    <tr><td>Console and Registers (right)</td><td>The Console is the emulated DOS screen. Below it, the Registers panel shows every CPU register and flag, plus the instruction that runs next.</td></tr>
+    <tr><td>Bottom panel</td><td>Problems, Output, Debug, Terminal, Memory, Stack and Variables. The <b>More</b> menu holds Build details, the NASM listing and the Interrupts log. On a narrow panel only icons show; hover one for its name.</td></tr>
+    <tr><td>Explorer (left)</td><td>The files of the open folder. With no folder open it shows an <b>Open folder</b> button and your recent folders.</td></tr>
+    <tr><td>Help menu</td><td><b>Help → Trasm Studio Guide</b> opens this guide inside the app. <b>Help → About</b> has the version, credits and the link for reporting a problem (also in Settings → About).</td></tr>
+    <tr><td>Menu bar and palette</td><td>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> (or <kbd>F1</kbd>) and type what you want to do. Nearly every action is in the palette. The three icons at the far right hide or show the sidebar, bottom panel and right panel.</td></tr>
+  </table></div>
+  <p>The status bar at the bottom shows the run state, error and warning counts, the cursor position, indentation, the NASM version and the current theme.</p>
+</section>
+
+<section id="g-debug">
+  <h2>Find a bug by stepping</h2>
+  <p class="lead">The goal: see exactly where a value goes wrong. Use this small program, which adds 5 + 4 + 3 + 2 + 1.</p>
+<pre>org 100h
+start:
+    mov cx, 5
+    xor ax, ax
+again:
+    add ax, cx
+    loop again
+    mov bx, ax           ; keep the result
+    mov ax, 4C00h
+    int 21h</pre>
+  <ol class="steps">
+    <li><b>Put a breakpoint on <code>add ax, cx</code>.</b> Click in the margin next to its line number, or put the cursor on the line and press <kbd>F9</kbd>. A red dot appears.</li>
+    <li><b>Press <kbd>F5</kbd>.</b> The program stops on that line before running it. Look at Registers: <code>AX</code> is 0000 and <code>CX</code> is 0005.</li>
+    <li><b>Press <kbd>F11</kbd>.</b> <code>AX</code> becomes 0005 and is highlighted, because the step changed it.</li>
+    <li><b>Add a watch.</b> Open the <b>Variables</b> tab, type <code>ax</code> in the watch box and press Enter. Its value now updates on every step. You can watch <code>cx</code> or a memory location such as <code>[bx+2]</code> the same way.</li>
+    <li><b>Go back if you went too far.</b> <kbd>Shift</kbd>+<kbd>F11</kbd> steps backwards and restores the previous state. <kbd>Alt</kbd>+<kbd>F5</kbd> runs backwards to the previous breakpoint.</li>
+    <li><b>Skip the boring part.</b> Right-click the margin to make the breakpoint <b>conditional</b> (for example <code>cx == 1</code>) or to stop on a hit count. <kbd>Ctrl</kbd>+<kbd>F10</kbd> runs to the cursor.</li>
+  </ol>
+  <h3>Other tools that help</h3>
+  <ul>
+    <li><b>Memory tab:</b> a hex view of the whole 1 MB address space. Jump to an address, edit bytes, search and bookmark locations.</li>
+    <li><b>Stack tab:</b> the stack around <code>SP</code> and the call frames, useful when a <code>ret</code> goes to the wrong place.</li>
+    <li><b>Interrupts log</b> (More menu): every <code>int</code> your program called with its function number, so you can see which DOS call went wrong.</li>
+    <li><b>Registers:</b> switch between HEX, DEC and BIN, and click a value to change it while the program is paused. <b>Snapshot</b> keeps the current state so you can compare it later.</li>
+  </ul>
+</section>
+
+<section id="g-input">
+  <h2>Read a key from the user</h2>
+  <p class="lead">Click the Console first. It needs keyboard focus before your program receives keys.</p>
+<pre>org 100h
+start:
+    mov ah, 01h          ; read one key and echo it
+    int 21h              ; the key is now in AL
+
+    cmp al, 'y'
+    je yes
+    mov dx, no_msg
+    jmp show
+yes:
+    mov dx, yes_msg
+show:
+    mov ah, 09h          ; print text up to '$'
+    int 21h
+    mov ax, 4C00h
+    int 21h
+
+yes_msg db 13, 10, 'You pressed y', 13, 10, '$'
+no_msg  db 13, 10, 'You pressed something else', 13, 10, '$'</pre>
+  <p>While the program waits for a key, the status bar says so. If it seems stuck, it is waiting: click the Console and press a key. The <b>input history</b> button in the Console header lists what you typed.</p>
+  <div class="tip"><b>Games and timers</b>Programs that use the timer, <code>int 15h / 86h</code> delays or the speaker run in real time automatically, so animations move at the speed you expect.</div>
+</section>
+
+<section id="g-text">
+  <h2>Print text and numbers</h2>
+  <ul>
+    <li><b>Text with a length:</b> type <code>print</code> and press <kbd>Tab</kbd>. The snippet writes the lines that call <code>AH=40h</code>. Use <code>datastr</code> to create a matching string with its <code>_len</code> constant.</li>
+    <li><b>Text ending in <code>$</code>:</b> the <code>print$</code> snippet uses <code>AH=09h</code>.</li>
+    <li><b>A number:</b> the <code>printnum</code> snippet prints <code>AX</code> as a decimal number. Put the value in <code>AX</code> first.</li>
+    <li><b>One character:</b> <code>mov dl, 'A'</code>, then <code>mov ah, 02h</code> and <code>int 21h</code>.</li>
+    <li><b>New line:</b> add <code>13, 10</code> at the end of the string.</li>
+  </ul>
+  <p>All snippets are listed under <b>Edit → Insert snippet</b>. <b>Help → Instruction reference</b> explains every instruction with an example.</p>
+</section>
+
+<section id="g-gfx">
+  <h2>Draw on the screen</h2>
+  <p class="lead">VGA mode 13h gives a 320×200 screen with 256 colours. Each pixel is one byte at segment <code>A000h</code>.</p>
+<pre>org 100h
+start:
+    mov ax, 13h          ; switch to mode 13h
+    int 10h
+    mov ax, 0A000h
+    mov es, ax           ; ES points at video memory
+    mov di, 100*320 + 160   ; row 100, column 160
+    mov byte [es:di], 4  ; colour 4 (red)
+
+    xor ah, ah           ; wait for a key
+    int 16h
+    mov ax, 3            ; back to text mode
+    int 10h
+    mov ax, 4C00h
+    int 21h</pre>
+  <p>The Console switches to graphics mode automatically. The palette button in its header shows the colours with their numbers.</p>
+</section>
+
+<section id="g-project">
+  <h2>Work with a project folder</h2>
+  <ol class="steps">
+    <li><b>Open a folder</b> with <kbd>Ctrl</kbd>+<kbd>O</kbd>, or create one with <b>File → New project</b>. Trasm Studio reads and writes only inside this folder (plus files you pick in a dialog).</li>
+    <li><b>Split code into files.</b> Put shared code in <code>util.inc</code> and write <code>%include "util.inc"</code>. Errors inside an included file name that file.</li>
+    <li><b>Choose what runs.</b> <code>trasmstudio.json</code> in the folder can set <code>main</code> (the file to run), <code>profile</code>, <code>defines</code> and <code>outDir</code> (a relative folder inside the project for the <code>.com</code>, <code>.lst</code> and <code>.map</code> files). When you open a project, the values that were applied are listed in Output.</li>
+    <li><b>Build everything</b> with <b>Build → Build project</b>. <b>Rebuild</b> cleans first, and <b>Clean</b> deletes the generated files.</li>
+    <li><b>Find things.</b> <kbd>Ctrl</kbd>+<kbd>P</kbd> jumps to a file, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> searches all files, <kbd>F12</kbd> goes to a label's definition and <kbd>F2</kbd> renames a label everywhere.</li>
+  </ol>
+  <p>Tabs can be pinned or split (right-click a tab, or <b>View → Split editor</b>). Autosave is off by default; turn it on in Settings → Files.</p>
+</section>
+
+<section id="g-console">
+  <h2>Use the Console well</h2>
+  <p class="lead">The buttons in the Console header, from left to right:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Icon</th><th>Name</th><th>What it does</th></tr>
+    <tr><td><span class="icon">−</span></td><td>Zoom out</td><td>Makes the screen smaller, 25% at a time.</td></tr>
+    <tr><td><span class="icon">100%</span></td><td>Zoom value</td><td>Shows the zoom. Click it to return to 100%.</td></tr>
+    <tr><td><span class="icon">+</span></td><td>Zoom in</td><td>Makes the screen larger.</td></tr>
+    <tr><td><span class="icon">cam</span></td><td>Screenshot</td><td>Saves the screen as a PNG picture.</td></tr>
+    <tr><td><span class="icon">TXT</span></td><td>Export text</td><td>Saves the characters on the screen as a text file.</td></tr>
+    <tr><td><span class="icon">pal</span></td><td>Palette viewer</td><td>The paint palette. Shows the colours with their numbers. Handy when you set colours through <code>int 10h</code>.</td></tr>
+    <tr><td><span class="icon">hist</span></td><td>Input history</td><td>The clock. Lists the keys and lines typed into the program during this run.</td></tr>
+    <tr><td><span class="icon">clr</span></td><td>Clear screen</td><td>The eraser. Wipes the screen; the program keeps running.</td></tr>
+    <tr><td><span class="icon">rst</span></td><td>Reset display</td><td>The circular arrow. Returns zoom to 100% and clears the input history. It does not restart the program; use <b>Reset</b> on the toolbar for that.</td></tr>
+    <tr><td><span class="icon">full</span></td><td>Full screen</td><td>The four-corner icon. Shows only the Console, full screen. Press it again or <kbd>Esc</kbd> to leave.</td></tr>
+    <tr><td><span class="icon">max</span></td><td>Expand / dock</td><td>The last icon. Enlarges the Console over the editor, and docks it back when pressed again.</td></tr>
+  </table></div>
+</section>
+
+<section id="g-terminal">
+  <h2>Use the terminal and Git</h2>
+  <h3>Terminal</h3>
+  <p><kbd>Ctrl</kbd>+<kbd>`</kbd> opens the Terminal tab, a real shell (PowerShell, cmd or the one chosen in Settings → Terminal) in your project folder. Use the <b>+</b> button for more terminals. Links in the output open only after you confirm. If the shell does not start within 20 seconds, the reason is written to Output; antivirus software is the usual cause on Windows.</p>
+  <h3>Source control</h3>
+  <p>The branch icon in the left icon strip shows changed files and lets you stage, commit, pull, push and fetch. Before anything that could run a Git hook, Trasm Studio asks whether to run with hooks, run without hooks, or cancel. Only a fixed list of Git commands is allowed.</p>
+</section>
+
+<section id="g-custom">
+  <h2>Make it look the way you like</h2>
+  <p>Open Settings with <kbd>Ctrl</kbd>+<kbd>,</kbd> and use the search box to find any option.</p>
+  <ul>
+    <li><b>Theme and accent.</b> Three themes (Bench, Dark, Light) and ten accent colours that work with all of them.</li>
+    <li><b>Editor.</b> Font, size, tab size, word wrap, minimap, line numbers and cursor style.</li>
+    <li><b>Interface.</b> Zoom the whole window (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>=</kbd> / <kbd>−</kbd> / <kbd>0</kbd>), compact density, and which bars are shown.</li>
+    <li><b>Build and Run.</b> NASM location and the default run mode.</li>
+    <li><b>Keyboard.</b> Every shortcut can be changed. Under Advanced you can export all settings as JSON and import them on another computer.</li>
+  </ul>
+</section>
+
+<section id="keys">
+  <h2>Keyboard shortcuts</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Keys</th><th>Action</th></tr>
+    <tr><td><kbd>F5</kbd></td><td>Run / continue</td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F5</kbd></td><td>Pause</td></tr>
+    <tr><td><kbd>F7</kbd></td><td>Build</td></tr>
+    <tr><td><kbd>F9</kbd></td><td>Toggle breakpoint</td></tr>
+    <tr><td><kbd>F10</kbd> / <kbd>F11</kbd></td><td>Step over / step into</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step out</td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step back</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>F5</kbd></td><td>Run backwards to the previous breakpoint</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F10</kbd></td><td>Run to cursor</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd></td><td>Run until a condition is true</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F2</kbd></td><td>Reset program</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open folder</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Go to file</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> or <kbd>F1</kbd></td><td>Command palette</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Search in files</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>`</kbd></td><td>Show or hide the terminal</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Settings</td></tr>
+  </table></div>
+  <p>The palette has modes: start with <code>&gt;</code> for commands, <code>@</code> for symbols in this file, <code>#</code> for symbols in the project, or <code>:</code> followed by a line number.</p>
+</section>
+
+<section id="emulator">
+  <h2>What the emulator supports</h2>
+  <ul>
+    <li><b>CPU:</b> 8086, 80186 and 80386 real-mode integer instructions (32-bit registers and addressing) and the x87 floating-point unit.</li>
+    <li><b>Programs:</b> <code>.COM</code> only. <code>.EXE</code> (MZ) is not supported yet.</li>
+    <li><b>Hardware:</b> timer, keyboard interrupts with scan codes, PC speaker, VGA text mode and mode 13h with palette.</li>
+    <li><b>BIOS:</b> <code>int 10h</code> video, <code>15h</code>, <code>16h</code> keyboard, <code>1Ah</code> clock and part of <code>33h</code> mouse.</li>
+    <li><b>DOS (<code>int 21h</code>):</b> console and string functions, date and time, memory allocation, files and directories, find first and next. Programs can only use their own folder, and cannot write source files (<code>.asm</code>, <code>.inc</code>, <code>.lst</code> and similar).</li>
+    <li><b>Not supported:</b> protected mode, Sound Blaster and Adlib, CGA, EGA and VESA modes. An unsupported call is reported in Output, never ignored silently.</li>
+  </ul>
+</section>
+
+<section id="safety">
+  <h2>What Trasm Studio protects</h2>
+  <ul>
+    <li>Files are read and written only inside the open folder. Links that lead outside it are refused, including folders that are links.</li>
+    <li>A project file cannot send build output to a folder outside the project.</li>
+    <li>Programs you run can reach only their own folder and cannot start anything on your computer.</li>
+    <li>Only the terminal and Git run real programs, and Git is limited to a safe list of commands.</li>
+    <li>NASM runs with a time limit and a source size limit, so a bad macro cannot freeze the app.</li>
+  </ul>
+</section>
+
+<section id="problems">
+  <h2>When something goes wrong</h2>
+  <div class="tablewrap"><table>
+    <tr><th>You see</th><th>Try this</th></tr>
+    <tr><td>NASM not found</td><td>Set its location in Settings → Build and Run, or install NASM so that <code>nasm</code> works in a terminal.</td></tr>
+    <tr><td>Nothing is printed</td><td>Check that the file starts with <code>org 100h</code>, that <code>dx</code> points at the text, and that it ends with the exit call.</td></tr>
+    <tr><td>Text keeps printing past the end</td><td>With <code>AH=09h</code>, end the text with <code>'$'</code> or a 0 byte. Or use <code>AH=40h</code> with a length.</td></tr>
+    <tr><td>The program seems stuck</td><td>It is probably waiting for a key. Click the Console and press one, or press Pause.</td></tr>
+    <tr><td>The terminal does not open</td><td>Check Settings → Terminal → Shell and your antivirus. The reason is written to Output.</td></tr>
+    <tr><td>A panel went blank</td><td>Press <b>Retry</b> in the message that replaced it. The other panels are not affected.</td></tr>
+  </table></div>
+</section>
+</main>
+</div>
+
+<script src="guide.js"></script>
+</body>
+</html>
