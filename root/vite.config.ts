@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// Tauri expects a fixed dev port and does not want the screen cleared.
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,
@@ -10,10 +11,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 6000,
     sourcemap: false,
     rollupOptions: {
-      input: {
-        main: "index.html",
-        splash: "splash.html",
-      },
+      input: "index.html",
       output: {
         entryFileNames: "assets/app-[hash].js",
         chunkFileNames: "assets/[name]-[hash].js",
